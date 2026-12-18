@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 282" role="img" aria-labelledby="title desc">
+  <title id="title">Free Life Agent</title>
+  <desc id="desc">An autonomous loop connects memory, action and feedback across turns.</desc>
+  <defs>
+    <pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#89cfb5" opacity=".17"/></pattern>
+    <radialGradient id="glow"><stop stop-color="#24574c"/><stop offset="1" stop-color="#0a1b21"/></radialGradient>
+  </defs>
+  <rect width="1080" height="282" rx="18" fill="#0a1b21"/>
+  <ellipse cx="797" cy="141" rx="273" ry="140" fill="url(#glow)"/>
+  <rect x="537" y="14" width="520" height="252" fill="url(#grid)"/>
+  <g font-family="system-ui, sans-serif">
+    <text x="50" y="69" font-size="15" letter-spacing="3" fill="#80e8bd">PFC-WORLD  /  OPENSKYDIVE</text>
+    <text x="46" y="148" font-size="59" font-weight="700" letter-spacing="-2" fill="#f3fff8">Free Life Agent</text>
+    <text x="50" y="203" font-size="23" fill="#b6cfcf">Life between messages.</text>
+  </g>
+  <g fill="none" stroke-width="3" stroke-linecap="round">
+    <path stroke="#7df5bf" d="M602 143 C602 24 718 24 798 142 S994 260 994 143 M985 155 l9-13 9 13"/>
+    <path stroke="#e8bc7b" d="M994 127 C994 20 878 20 798 142 S602 258 602 159 M593 171 l9-13 9 13"/>
+    <circle cx="798" cy="142" r="12" fill="#0a1b21" stroke="#7df5bf"/>
+    <circle cx="798" cy="142" r="4" fill="#7df5bf"/>
+  </g>
+  <g font-family="monospace" font-size="16" text-anchor="middle" fill="#c6e8df">
+    <text x="686" y="143">MEMORY</text><text x="911" y="143">ACTION</text>
+    <text x="798" y="245" fill="#e8bc7b">FEEDBACK</text>
+  </g>
+</svg>
