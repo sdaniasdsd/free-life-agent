@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PFC-World × OpenSkydive 模块化实时控制台</title>
+<style>
+  :root { --bg:#0b0f17; --panel:#121826; --panel2:#182133; --border:#263248; --text:#e6edf7; --muted:#8ea0bc; --accent:#38bdf8; --green:#34d399; --red:#f87171; --amber:#fbbf24; --purple:#a78bfa; --pink:#f472b6; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:9px 14px; background:var(--panel); border-bottom:1px solid var(--border); gap:8px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .brand h1 { font-size:15px; font-weight:700; }
+  .pill { font-size:11px; padding:3px 8px; border-radius:999px; background:rgba(56,189,248,.14); color:var(--accent); border:1px solid rgba(56,189,248,.35); display:inline-flex; align-items:center; gap:5px; }
+  .pill.pfc { background:rgba(167,139,250,.16); color:var(--purple); border-color:rgba(167,139,250,.4); }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--green); }
+  .dot.busy { background:var(--amber); } .dot.paused { background:var(--red); }
+  .controls { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  select,button { background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:5px 9px; font-size:12px; cursor:pointer; }
+  button:hover,select:hover { border-color:var(--accent); }
+  button.primary { background:rgba(56,189,248,.2); border-color:var(--accent); color:#fff; }
+  button.active { background:var(--accent); color:#08101c; font-weight:700; border-color:var(--accent); }
+  button.warn { border-color:rgba(251,191,36,.5); color:var(--amber); }
+  button.danger { border-color:rgba(248,113,113,.55); color:var(--red); }
+  main { flex:1; display:grid; grid-template-columns:340px 1fr 360px; gap:9px; padding:9px; overflow:hidden; }
+  .col { display:flex; flex-direction:column; gap:9px; min-height:0; overflow:hidden; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:9px; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+  .card-hd { padding:7px 11px; border-bottom:1px solid var(--border); font-size:12px; font-weight:600; color:var(--muted); display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,.02); }
+  .card-bd { padding:9px 11px; overflow-y:auto; flex:1; min-height:0; }
+  .chat-box { display:flex; flex-direction:column; gap:7px; }
+  .msg { padding:7px 10px; border-radius:8px; font-size:13px; line-height:1.45; max-width:94%; word-break:break-word; }
+  .msg.user { align-self:flex-end; background:#1d4ed8; color:#fff; }
+  .msg.agent { align-self:flex-start; background:var(--panel2); border:1px solid var(--border); }
+  .chat-input { display:flex; gap:6px; padding:7px; border-top:1px solid var(--border); background:var(--panel2); }
+  .chat-input input { flex:1; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:6px; padding:6px 9px; font-size:13px; outline:none; }
+  .ev-item { font-size:11.5px; padding:3.5px 0; border-bottom:1px dashed rgba(255,255,255,.06); display:flex; gap:6px; }
+  .ev-time { color:var(--muted); font-family:monospace; font-size:10.5px; flex-shrink:0; }
+  .ev-tag { font-size:10px; padding:1px 5px; border-radius:4px; background:rgba(56,189,248,.14); color:var(--accent); flex-shrink:0; }
+  .hormone-row { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .h-box { background:var(--panel2); border:1px solid var(--border); border-radius:7px; padding:5px 7px; }
+  .h-lbl { font-size:10px; color:var(--muted); display:flex; justify-content:space-between; }
+  .h-bar { height:5px; background:#0f172a; border-radius:3px; margin-top:4px; overflow:hidden; }
+  .h-fill { height:100%; border-radius:3px; }
+  .preset-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:11px; color:var(--muted); }
+  .kpi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .kpi { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:7px 9px; }
+  .kpi .lbl { font-size:10.5px; color:var(--muted); } .kpi .val { font-size:17px; font-weight:700; font-family:monospace; } .kpi .sub { font-size:10px; color:var(--muted); }
+  .charts-wrap { display:grid; grid-template-rows:1fr 1fr 0.8fr; gap:7px; flex:1; min-height:0; }
+  .chart-svg { width:100%; height:100%; display:block; }
+  .cand { border:1px solid var(--border); border-radius:7px; padding:7px 9px; margin-bottom:7px; background:var(--panel2); font-size:11.5px; }
+  .cand.chosen { border-color:var(--green); } .cand.blocked { border-color:rgba(248,113,113,.55); }
+  .badge { font-size:10px; padding:1px 5px; border-radius:4px; }
+  .badge.ok { background:rgba(52,211,153,.2); color:var(--green); } .badge.bad { background:rgba(248,113,113,.2); color:var(--red); } .badge.info { background:rgba(56,189,248,.18); color:var(--accent); }
+  pre.world-json { font-family:Consolas,monospace; font-size:11px; color:#b7c9e2; white-space:pre-wrap; word-break:break-all; }
+  .err-banner { background:rgba(248,113,113,.15); color:#fecaca; padding:5px 12px; font-size:12px; display:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PFC-World × OpenSkydive 控制台</h1>
+    <span class="pill"><span id="statusDot" class="dot"></span><span id="phaseText">启动中...</span></span>
+    <span class="pill pfc" id="pfcBadge">PFC: —</span>
+    <span class="pill" id="roundsBadge">回合: 0</span>
+  </div>
+  <div class="controls">
+    <select id="modelSelect" onchange="sendEvent('set_model',{model:this.value})"></select>
+    <button id="mode-drive" onclick="sendEvent('set_mode',{mode:'drive'})">Drive</button>
+    <button id="mode-dry-run" onclick="sendEvent('set_mode',{mode:'dry-run'})">Dry-Run</button>
+    <button id="mode-hybrid-veto" onclick="sendEvent('set_mode',{mode:'hybrid-veto'})">Hybrid-Veto</button>
+    <button id="pauseBtn" class="warn" onclick="togglePause()">恢复自主</button>
+    <button class="primary" onclick="sendEvent('step_once')">单步运行</button>
+    <button onclick="sendEvent('train_burst',{steps:10})">分层训练+10步</button>
+  </div>
+</header>
+<div id="errBanner" class="err-banner"></div>
+<main>
+  <div class="col">
+    <div class="card" style="flex:1.35;">
+      <div class="card-hd"><span>实时对话（随时发消息唤醒）</span><span id="pendingChat" style="color:var(--amber)"></span></div>
+      <div class="card-bd chat-box" id="chatBox"></div>
+      <div class="chat-input">
+        <input id="chatInput" placeholder="输入消息对话（回车发送）..." onkeydown="if(event.key==='Enter')sendChat()" />
+        <button class="primary" onclick="sendChat()">发送</button>
+      </div>
+    </div>
+    <div class="card" style="flex:1;">
+      <div class="card-hd"><span>实时活动事件流</span></div>
+      <div class="card-bd" id="eventsBox"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="hormone-row" id="hormoneRow"></div>
+    <div class="preset-bar">
+      <span>一键强行注入情绪基数：</span>
+      <button onclick="setMood('平静专注',{dopamine:0.72,serotonin:0.78,cortisol:0.18,norepinephrine:0.30,oxytocin:0.55})">平静专注</button>
+      <button class="danger" onclick="setMood('愤怒拉满',{dopamine:0.15,serotonin:0.04,cortisol:0.98,norepinephrine:0.96,oxytocin:0.04})">愤怒拉满</button>
+      <button class="warn" onclick="setMood('枯竭低落',{dopamine:0.05,serotonin:0.08,cortisol:0.84,norepinephrine:0.12,oxytocin:0.10})">枯竭低落</button>
+      <button class="primary" onclick="setMood('极度亢奋',{dopamine:0.98,serotonin:0.88,cortisol:0.10,norepinephrine:0.80,oxytocin:0.92})">极度亢奋</button>
+    </div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="lbl">训练步数 / 分层回放池</div><div class="val" id="kpiSteps">—</div><div class="sub" id="kpiBuf">Fail 0 | OK 0 | CF 0</div></div>
+      <div class="kpi"><div class="lbl">当前 Total Loss</div><div class="val" id="kpiLoss" style="color:var(--accent)">—</div><div class="sub" id="kpiLossSub">grad —</div></div>
+      <div class="kpi"><div class="lbl">严格因果 Fail AUROC</div><div class="val" id="kpiAuroc" style="color:var(--purple)">—</div><div class="sub">先预测后训练（反开卷）</div></div>
+      <div class="kpi"><div class="lbl">严格因果 Changes Acc</div><div class="val" id="kpiChgAcc" style="color:var(--green)">—</div><div class="sub" id="kpiFailAcc">Fail Acc —</div></div>
+      <div class="kpi"><div class="lbl">预测惊讶度 (Surprise)</div><div class="val" id="kpiSurprise" style="color:var(--amber)">—</div><div class="sub" id="kpiWnorm">Weight Norm —</div></div>
+      <div class="kpi"><div class="lbl">安全门拦截次数</div><div class="val" id="kpiBlocks" style="color:var(--red)">0</div><div class="sub">OpenSkydive Gate</div></div>
+    </div>
+    <div class="charts-wrap">
+      <div class="card"><div class="card-hd"><span>实时 PyTorch 分层 Mini-Batch Loss</span><span style="font-size:10px">蓝Total 红Fail 绿Chg 黄Delta</span></div><div class="card-bd" style="padding:3px 6px;overflow:hidden;"><svg id="chartLoss" class="chart-svg"></svg></div></div>
+      <div class="card"><div class="card-hd"><span>严格因果在线泛化 (Prequential)</span><span style="font-size:10px">紫AUROC 绿ChgAcc 蓝FailAcc</span></div><div class="card-bd" style="padding:3px 6px;overflow:hidden;"><svg id="chartMetrics" class="chart-svg"></svg></div></div>
+      <div class="card"><div class="card-hd"><span>单步惊讶度 & 梯度范数</span><span style="font-size:10px">黄Surprise 粉GradNorm</span></div><div class="card-bd" style="padding:3px 6px;overflow:hidden;"><svg id="chartGrad" class="chart-svg"></svg></div></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card" style="flex:1.15;"><div class="card-hd"><span>OpenSkydive 安全门 & Dry-Run 候选评估</span></div><div class="card-bd" id="candsBox">等待本轮候选...</div></div>
+    <div class="card" style="flex:1;"><div class="card-hd"><span>沙箱 World 状态 & 最近执行</span><span id="worldKeysBadge"></span></div><div class="card-bd"><div id="recentBox" style="margin-bottom:6px;"></div><pre id="worldPre" class="world-json">{}</pre></div></div>
+  </div>
+</main>
+<script>
+let isPaused = true, lastMsgCount = 0;
+async function sendEvent(type, extra = {}) {
+  await fetch('/event', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({type,...extra}) });
+  poll();
+}
+function togglePause() { sendEvent(isPaused ? 'resume' : 'pause'); }
+function setMood(preset, hormones) { sendEvent('override_hormones', {preset, hormones}); }
+async function sendChat() {
+  const el = document.getElementById('chatInput'); const text = el.value.trim(); if (!text) return;
+  el.value = ''; await sendEvent('input', {text});
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function drawChart(id, rows, series, fixed=null) {
+  const svg = document.getElementById(id); if (!svg || !rows || rows.length < 2) return;
+  const r = svg.getBoundingClientRect(), W = Math.max(280, r.width||460), H = Math.max(85, r.height||120);
+  const pad = {l:34,r:8,t:8,b:16}, iw = W-pad.l-pad.r, ih = H-pad.t-pad.b;
+  let vals = []; for (const s of series) for (const x of rows) if (typeof x[s.k]==='number' && isFinite(x[s.k])) vals.push(x[s.k]);
+  if (!vals.length) return;
+  let ymin = fixed ? fixed[0] : Math.min(...vals), ymax = fixed ? fixed[1] : Math.max(...vals);
+  if (ymax - ymin < 1e-4) { ymax += 0.5; ymin = Math.max(0, ymin - 0.5); }
+  const xOf = i => pad.l + (i/(rows.length-1))*iw, yOf = v => pad.t + ih - ((v-ymin)/(ymax-ymin))*ih;
+  let h = '';
+  for (let g=0; g<=3; g++) { const gy = pad.t + (g/3)*ih, gv = ymax - (g/3)*(ymax-ymin);
+    h += `<line x1="${pad.l}" y1="${gy}" x2="${W-pad.r}" y2="${gy}" stroke="#1f2a40"/><text x="${pad.l-4}" y="${gy+3}" fill="#64748b" font-size="9" text-anchor="end">${gv.toFixed(2)}</text>`; }
+  for (const s of series) { let d='', on=false; rows.forEach((x,i)=>{ const v=x[s.k]; if(typeof v==='number'&&isFinite(v)){ d+=(on?' L ':'M ')+xOf(i).toFixed(1)+' '+yOf(v).toFixed(1); on=true;} else on=false; });
+    if (d) h += `<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||1.6}"/>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = h;
+}
+async function poll() {
+  try {
+    const d = await (await fetch('/state')).json();
+    isPaused = !!d.paused;
+    document.getElementById('phaseText').textContent = (d.phase||'运行') + (d.executing?' · 执行中':'');
+    document.getElementById('statusDot').className = 'dot' + (d.paused?' paused':(d.executing?' busy':''));
+    document.getElementById('roundsBadge').textContent = `回合: ${d.rounds||0} | 调用: ${d.calls||0}`;
+    document.getElementById('pauseBtn').textContent = d.paused ? '恢复自主' : '暂停自主';
+    const br = d.brain || {};
+    document.getElementById('pfcBadge').textContent = `PFC: ${br.action||'—'} · ‖h‖=${br.hidden_norm??'—'}`;
+    for (const m of ['drive','dry-run','hybrid-veto']) { const b = document.getElementById('mode-'+m); if (b) b.className = d.skydive_mode===m?'active':''; }
+    const ms = document.getElementById('modelSelect'), av = d.available_models || [];
+    if (ms.options.length !== av.length) ms.innerHTML = av.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+    if (d.model) ms.value = d.model;
+    const eb = document.getElementById('errBanner');
+    if (d.error) { eb.style.display='block'; eb.textContent='异常: '+d.error; } else eb.style.display='none';
+    const hm = br.hormones || {};
+    document.getElementById('hormoneRow').innerHTML = [['DA',hm.dopamine,'#38bdf8'],['5-HT',hm.serotonin,'#34d399'],['Cort',hm.cortisol,'#f87171'],['NE',hm.norepinephrine,'#fbbf24'],['Oxt',hm.oxytocin,'#f472b6']]
+      .map(([l,v,c]) => `<div class="h-box"><div class="h-lbl"><span>${l}</span><span>${(v||0).toFixed(2)}</span></div><div class="h-bar"><div class="h-fill" style="width:${Math.min(100,(v||0)*100)}%;background:${c}"></div></div></div>`).join('');
+    const msgs = d.messages || [], cb = document.getElementById('chatBox');
+    document.getElementById('pendingChat').textContent = d.pending ? `待回复:${d.pending}` : '';
+    if (msgs.length !== lastMsgCount) { cb.innerHTML = msgs.map(([w,t])=>`<div class="msg ${w==='你'?'user':'agent'}"><div style="font-size:10px;opacity:.6">${esc(w)}</div><div>${esc(t)}</div></div>`).join(''); cb.scrollTop = cb.scrollHeight; lastMsgCount = msgs.length; }
+    document.getElementById('eventsBox').innerHTML = (d.events||[]).slice().reverse().map(([t,s,x])=>`<div class="ev-item"><span class="ev-time">${esc(t)}</span><span class="ev-tag">${esc(s)}</span><span>${esc(x)}</span></div>`).join('');
+    const k = d.kpis||{}, lt = d.last_train||{};
+    document.getElementById('kpiSteps').textContent = k.step_count ?? '—';
+    document.getElementById('kpiBuf').textContent = `Fail ${k.n_fail_buf||0} | OK ${k.n_ok_buf||0} | CF ${k.n_cf||0}`;
+    document.getElementById('kpiLoss').textContent = lt.total_loss!=null ? lt.total_loss.toFixed(4) : '—';
+    document.getElementById('kpiLossSub').textContent = `grad ${lt.grad_norm!=null?lt.grad_norm.toFixed(3):'—'} | ${lt.train_ms??'—'}ms`;
+    document.getElementById('kpiAuroc').textContent = lt.preq_fail_auroc!=null ? lt.preq_fail_auroc.toFixed(3) : '—';
+    document.getElementById('kpiChgAcc').textContent = lt.preq_chg_acc!=null ? (lt.preq_chg_acc*100).toFixed(1)+'%' : '—';
+    document.getElementById('kpiFailAcc').textContent = 'Fail Acc ' + (lt.preq_fail_acc!=null ? (lt.preq_fail_acc*100).toFixed(1)+'%' : '—');
+    document.getElementById('kpiSurprise').textContent = lt.surprise!=null ? lt.surprise.toFixed(3) : '—';
+    document.getElementById('kpiWnorm').textContent = `Weight ${lt.weight_norm??'—'}`;
+    document.getElementById('kpiBlocks').textContent = k.gate_blocks ?? 0;
+    const hist = d.training_history || [];
+    drawChart('chartLoss', hist, [{k:'total_loss',c:'#38bdf8',w:2},{k:'fail_loss',c:'#f87171'},{k:'chg_loss',c:'#34d399'},{k:'delta_loss',c:'#fbbf24'}]);
+    drawChart('chartMetrics', hist, [{k:'preq_fail_auroc',c:'#a78bfa',w:2},{k:'preq_chg_acc',c:'#34d399'},{k:'preq_fail_acc',c:'#38bdf8'}], [0,1]);
+    drawChart('chartGrad', hist, [{k:'surprise',c:'#fbbf24'},{k:'grad_norm',c:'#f472b6'}]);
+    const ev = d.last_evals || [];
+    if (ev.length) document.getElementById('candsBox').innerHTML = ev.map(c=>`<div class="cand ${c.opt_idx===d.last_chosen?'chosen':''} ${c.blocked?'blocked':''}"><div style="display:flex;justify-content:space-between;font-weight:600"><span>候选 #${c.opt_idx+1}</span><span>${c.opt_idx===d.last_chosen?'<span class="badge ok">已选</span>':''} ${c.blocked?'<span class="badge bad">拦截</span>':'<span class="badge info">通过</span>'}</span></div><div style="margin:3px 0">${esc(c.intent)}</div><div style="font-size:10.5px;color:#8ea0bc;font-family:monospace">风险:${c.gate_risk} | Dry:${c.dry_failed?'失败':(c.dry_changed?'变更':'无')} | P(fail):${(c.wm_p_fail*100).toFixed(1)}%</div></div>`).join('');
+    const w = d.world || {}, ws = JSON.stringify(w);
+    document.getElementById('worldKeysBadge').textContent = `${Object.keys(w).length} keys · ${ws.length} B`;
+    document.getElementById('recentBox').innerHTML = (d.history||[]).slice(-5).reverse().map(r=>`<div class="ev-item"><span class="ev-time">#${r.id}</span><span class="badge ${r.failed?'bad':'ok'}">${r.failed?'FAIL':(r.delta>=0?'+'+r.delta+'B':r.delta+'B')}</span><span>${esc((r.intent||'').slice(0,48))}</span></div>`).join('');
+    document.getElementById('worldPre').textContent = ws.slice(0, 1400);
+  } catch (e) {}
+}
+poll(); setInterval(poll, 1200);
+</script>
+</body>
+</html>
