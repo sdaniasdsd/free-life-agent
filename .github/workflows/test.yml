@@ -1,9 +1,10 @@
-name: Local smoke tests
+name: Free Life Agent CI
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   test:
+    name: Agent checks (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:

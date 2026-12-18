@@ -3,7 +3,8 @@ import json
 import os
 import tempfile
 import threading
-import time
+import subprocess
+import sys
 import unittest
 from argparse import Namespace
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -26,6 +27,19 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class AgentTest(unittest.TestCase):
+    def test_redirected_cli_utf8(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, PFC_HOME=tmp, PYTHONIOENCODING="cp1252")
+            msg = "测试 🌱"
+            proc = subprocess.run(
+                [sys.executable, "-m", "pfc_agent", "--demo", "-p", msg],
+                capture_output=True, env=env, timeout=120,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            result = json.loads(proc.stdout.decode("utf-8"))
+            self.assertIn(msg, result["reply"])
+            self.assertFalse(result["failed"])
+
     def test_guard(self):
         self.assertTrue(allowed("world['a'] = {'x': [1, True, -2]}\nresult = world['a']"))
         for code in ["import math", "world.clear()", "while True: pass", "result = 3 * 4"]:

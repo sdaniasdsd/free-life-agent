@@ -161,6 +161,7 @@ def serve(s, port, demo):
 
     def page():
         html = s.WEB_INDEX.read_text(encoding="utf8")
+        html = html.replace("PFC-World × OpenSkydive", "Free Life Agent")
         html = html.replace("msgs.length !== lastMsgCount", "JSON.stringify(msgs) !== lastMsgCount")
         html = html.replace("lastMsgCount = msgs.length", "lastMsgCount = JSON.stringify(msgs)")
         if demo:

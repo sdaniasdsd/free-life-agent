@@ -1,32 +1,50 @@
-# PFC Agent
+![Free Life Agent · 从候选试演到执行反馈](docs/decision.svg)
 
-本地运行的实验型 Agent，基于 PFC-World × OpenSkydive。通过终端或 Web 控制台对话，查看候选动作、记忆、世界状态与训练指标。支持 OpenAI 兼容的 Chat Completions 服务。
+# Free Life Agent
 
-**v0.1.0 · Python 3.10+ · 建议 Python 3.11 · CPU 可运行**
+[![CI](https://github.com/sdaniasdsd/free-life-agent/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/sdaniasdsd/free-life-agent/actions/workflows/test.yml)
+[上手演示](#上手演示) · [接入模型](#接入模型) · [训练与扩展](#训练与扩展) · [运行边界](#运行边界)
 
-## 五分钟上手
+**如果让 Agent 先试一次，它还会做同样的选择吗？**
 
-Windows 可双击 `Demo.cmd`，首次运行会创建虚拟环境并安装依赖，包含 PyTorch，下载时间取决于网络。启动后在浏览器打开 [本地控制台](http://127.0.0.1:8766)。按 Ctrl+C 停止。
+Free Life Agent 把一次决策拆开给你看。语言模型提出最多三个动作，程序在本地 JSON 世界的副本里逐个试演。打开控制台，你可以对照每个候选的预测风险、试演结果和最终选择，再看这次经历怎样影响下一轮训练。
 
-也可以在解压后的项目目录执行以下命令。Windows PowerShell 使用 `.\.venv\Scripts\Activate.ps1` 激活环境，macOS / Linux 使用 `source .venv/bin/activate`。
+适合想研究智能体记忆、动作选择和在线学习的开发者。支持终端与 Web，CPU 即可运行。离线演示无需 API Key。
+
+## 上手演示
+
+Windows 可双击 `Demo.cmd`，完成依赖安装后打开 [本地控制台](http://127.0.0.1:8766)。首次安装会下载 PyTorch。按 Ctrl+C 停止服务。
+
+喜欢终端？在 Python 3.10+ 的虚拟环境里执行以下命令，推荐 Python 3.11。
 
 ```sh
-python -m venv .venv
-# 激活虚拟环境后执行
+git clone https://github.com/sdaniasdsd/free-life-agent.git
+cd free-life-agent
 python -m pip install .
-pfc --demo
+pfc --demo --session observatory
 ```
 
-演示模式使用固定规划器，不请求外部模型。输入一条消息会尝试保存到本地 world 的 last 字段。适合验证运行链路，没有语言理解能力。
+**试试把日落留在世界里。** 逐行输入以下内容。演示使用固定规划器，会尝试把每条消息写入 `last`，无需联网调用模型。
 
 ```text
-你好
+日落
 /world
-再记一条
-/train 2
+/mode dry-run
+星空
+/world
 /stats
-/exit
 ```
+
+第二次查看时，`last` 仍是「日落」。你已经试过写入「星空」，但没有提交。再看 `/stats`，训练器收到了两轮经历。输入 `/exit` 退出，运行 `pfc --demo --web --session observatory`，即可在控制台继续查看这个世界。
+
+## 一次选择背后
+
+| 想观察什么 | 在哪里看 |
+| --- | --- |
+| 哪些经历被重新想起？ | PFC 根据当前输入检索历史记忆，内部状态会影响召回条数。 |
+| 哪个动作最可能失败？ | 本地小网络对各个候选预测失败概率、状态变化概率和大小变化。 |
+| 预测和试演冲突时听谁的？ | 默认 `drive` 按规则和试演结果排序。切到 `hybrid-veto` 后，两项概率也参与评分。 |
+| 哪些东西会留下来？ | 本地保存经历和世界快照。重启后按历史预热，外部语言模型的权重保持不变。 |
 
 ## 接入模型
 

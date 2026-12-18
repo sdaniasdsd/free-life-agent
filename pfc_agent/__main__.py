@@ -55,13 +55,20 @@ def display(value, machine=False):
     if not machine and isinstance(value, dict) and "reply" in value:
         tag = "失败" if value["failed"] else "试演" if value["simulate"] else "完成"
         value = f'{value["reply"]}\n  #{value["id"]} · {tag} · {value["intent"]} · {value["outcome"]}'
-    if machine or not isinstance(value, str):
+    if machine:
+        print(json.dumps(value, ensure_ascii=False))
+        return
+    if not isinstance(value, str):
         value = json.dumps(value, ensure_ascii=False, indent=None if machine else 2)
     print("".join(c for c in value if c.isprintable() or c in "\n\t"))
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="pfc", description="PFC Agent · 本地会话和在线训练")
+    # Windows pipes (including Actions) can default to a legacy code page.
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure") and not stream.isatty():
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+    parser = argparse.ArgumentParser(prog="pfc", description="Free Life Agent · 本地会话和在线训练")
     parser.add_argument("--demo", action="store_true", help="本地固定规划器，不联网")
     parser.add_argument("--session", default="default", help="独立会话名")
     parser.add_argument("--mode", choices=MODES, default="drive")
@@ -82,7 +89,7 @@ def main():
             answer = command(s, args.prompt)
             display(answer, True)
             return int(isinstance(answer, dict) and answer.get("failed", False))
-        print(f'PFC Agent · {args.session} · {s.state["model"]} · {args.mode} · /help')
+        print(f'Free Life Agent · {args.session} · {s.state["model"]} · {args.mode} · /help')
         while True:
             line = input("› ").strip()
             if line in ("/exit", "/quit"):
